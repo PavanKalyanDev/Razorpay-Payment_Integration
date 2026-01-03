@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Course Payment</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Razorpay -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+
+<body class="bg-gradient-to-br from-slate-100 via-indigo-100 to-purple-100 min-h-screen flex items-center justify-center">
+
+    <!-- Payment Card -->
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-8">
+
+        <h2 class="text-2xl font-bold text-center text-gray-800 mb-1">
+            Course Payment
+        </h2>
+
+        <p class="text-center text-gray-500 mb-6">
+            Secure & Simple Payment
+        </p>
+
+        <!-- Name -->
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Full Name</label>
+            <input type="text" id="name"
+                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                   placeholder="Enter your name">
+        </div>
+
+        <!-- Email -->
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Email</label>
+            <input type="email" id="email"
+                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                   placeholder="Enter your email">
+        </div>
+
+        <!-- Phone -->
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Phone Number</label>
+            <input type="text" id="phone"
+                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                   placeholder="Enter phone number">
+        </div>
+
+        <!-- Course -->
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Select Course</label>
+            <select id="course"
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="Java">Java</option>
+                <option value="Spring Boot">Spring Boot</option>
+            </select>
+        </div>
+
+        <!-- Amount -->
+        <div class="mb-6">
+            <label class="block text-gray-600 mb-1">Amount (₹)</label>
+            <input type="number" id="amount" value=""
+                   class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+
+        <!-- Pay Button -->
+        <button onclick="pay()"
+                class="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold text-lg
+                       hover:bg-indigo-700 transition duration-300 shadow-md">
+            Proceed to Pay
+        </button>
+
+        <p class="text-xs text-gray-400 text-center mt-4">
+            Payments are securely processed via Razorpay
+        </p>
+    </div>
+
+<script>
+function pay() {
+
+    // Collect form data
+    const data = new URLSearchParams();
+    data.append("name", document.getElementById("name").value);
+    data.append("email", document.getElementById("email").value);
+    data.append("phone", document.getElementById("phone").value);
+    data.append("course", document.getElementById("course").value);
+    data.append("amount", document.getElementById("amount").value);
+
+    // Create order
+    fetch("/payment/create-order", {
+        method: "POST",
+        body: data
+    })
+    .then(res => res.json())
+    .then(res => {
+
+        var options = {
+            key: res.key,
+            amount: res.amount,
+            currency: "INR",
+            name: "Pavan Academy",
+            description: res.course + " Course",
+            order_id: res.orderId,
+
+            handler: function (response) {
+
+                // Verify payment
+                const verifyData = new URLSearchParams();
+                verifyData.append("razorpay_order_id", response.razorpay_order_id);
+                verifyData.append("razorpay_payment_id", response.razorpay_payment_id);
+                verifyData.append("razorpay_signature", response.razorpay_signature);
+
+                fetch("/payment/verify", {
+                    method: "POST",
+                    body: verifyData
+                })
+                .then(res => res.text())
+                .then(msg => {
+                    alert(msg);
+                    alert("Payment ID: " + response.razorpay_payment_id);
+                });
+            }
+        };
+
+        var rzp = new Razorpay(options);
+        rzp.open();
+    });
+}
+</script>
+
+</body>
+</html>
